@@ -1,0 +1,49 @@
+<div class="summary">
+  <span>Записей · {{ page.paginator.count }}</span>
+  {% if query or status %}<a href="{{ request.path }}">Сбросить фильтры</a>{% endif %}
+</div>
+{% for row in page %}
+  <article class="panel record">
+    <div>
+      <span class="badge {% if row.status == 'Просрочено' %}late{% elif row.loan.returned_at or row.cancelled_at %}past{% endif %}">{{ row.status }}</span>
+      <h3><a href="{% url 'detail' row.item.resource_id %}">{{ row.item.resource }}</a> · {{ row.item.number }}</h3>
+      {% if desk %}<strong>{{ row.user.get_full_name }} ({{ row.user }})</strong>{% endif %}
+      <p>{{ row.start|date:"d.m.Y H:i" }} — {{ row.end|date:"d.m.Y H:i" }} · {{ row.item.location }}</p>
+      {% if row.cancelled_at %}
+        <p>Отменено {{ row.cancelled_at|date:"d.m.Y H:i" }}{% if desk %} · {{ row.cancelled_by }}{% endif %}</p>
+        {% if row.reason %}<p>Причина отмены — {{ row.reason }}</p>{% endif %}
+      {% endif %}
+      {% if row.loan %}
+        <p>Выдано {{ row.loan.issued_at|date:"d.m.Y H:i" }} {% if desk %}· {{ row.loan.issued_by }}{% endif %}</p>
+        {% if row.loan.returned_at %}
+          <p>Возвращено {{ row.loan.returned_at|date:"d.m.Y H:i" }} {% if desk %}· {{ row.loan.received_by }}{% endif %}</p>
+        {% endif %}
+      {% endif %}
+    </div>
+    <div class="operations">
+      {% if row.loan and not row.loan.returned_at and desk %}
+        <form method="post" action="{% url 'action' 'receive' row.pk %}">{% csrf_token %}<button>Принять возврат</button></form>
+      {% elif row.can_cancel %}
+        {% if desk and row.status == "Можно получить" %}
+          {% if row.blocked %}<p class="error">Конфликт — предыдущий получатель ещё не вернул экземпляр.</p>
+          {% elif not row.user.is_active %}<p class="error">Учётная запись получателя отключена.</p>
+          {% else %}<form method="post" action="{% url 'action' 'issue' row.pk %}">{% csrf_token %}<button>Выдать</button></form>{% endif %}
+        {% endif %}
+        <details>
+          <summary>Отменить бронь</summary>
+          <form method="post" action="{% url 'action' 'cancel' row.pk %}">
+            {% csrf_token %}
+            {% if desk %}
+              <input type="hidden" name="desk" value="1">
+              <input name="reason" placeholder="Причина отмены" aria-label="Причина отмены" required maxlength="250">
+            {% endif %}
+            <button>Подтвердить отмену</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  </article>
+{% empty %}
+  {% if query or status %}<p>По этим условиям броней нет.</p>{% else %}<p>Бронирований пока нет.</p><a href="{% url 'catalog' %}">Перейти в каталог →</a>{% endif %}
+{% endfor %}
+{% include "pagination.html" %}

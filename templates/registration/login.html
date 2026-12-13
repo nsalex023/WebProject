@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="login">
+  <section class="poster">
+    <span class="label">Школьная библиотека</span>
+    <h1>Книги и техника<br>для учёбы</h1>
+    <p>Выберите свободный экземпляр и забронируйте его к нужному уроку.</p>
+    {% include "illustration.html" %}
+  </section>
+  <section class="entry">
+    <h2>Вход в систему</h2>
+    <p>Используйте данные, которые вам выдали в школе.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <label for="id_username">Логин</label>{{ form.username }}{{ form.username.errors }}
+      <label for="id_password">Пароль</label>{{ form.password }}{{ form.password.errors }}
+      <button>Войти</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

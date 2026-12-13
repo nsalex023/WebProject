@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "mkdir -p static/dist && tailwindcss -i assets/styles.css -o static/dist/app.css --minify && cp node_modules/htmx.org/dist/htmx.min.js static/dist/"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.13",
+    "tailwindcss": "4.1.13",
+    "htmx.org": "2.0.7"
+  }
+}

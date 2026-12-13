@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="catalog-head">
+  <div>
+    <h1>Каталог</h1>
+    <p>Выберите книгу или оборудование и проверьте свободное время.</p>
+  </div>
+  {% include "illustration.html" %}
+</div>
+<div class="row tabs">
+  <a {% if not kind %}aria-current="page"{% endif %} href="{% url 'catalog' %}">Все ресурсы</a>
+  {% for value, name in kinds %}
+    <a {% if kind == value %}aria-current="page"{% endif %} href="{% url value %}">{{ name }}</a>
+  {% endfor %}
+</div>
+<form method="get" class="row search" hx-get="{{ request.path }}" hx-target="#results"
+      hx-trigger="submit, input changed delay:350ms from:#search, change from:select, change from:#available"
+      hx-sync="this:replace" hx-replace-url="true">
+  <input id="search" type="search" aria-label="Поиск по каталогу" name="q" value="{{ query }}" maxlength="100" placeholder="Название, автор, модель или номер">
+  <select name="category" aria-label="Категория">
+    <option value="">Все категории</option>
+    {% for cat in categories %}<option value="{{ cat.pk }}" {% if category == cat.pk %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}
+  </select>
+  <label class="check"><input id="available" type="checkbox" name="available" value="1" {% if available %}checked{% endif %}> Свободно сейчас</label>
+  <button>Найти</button>
+</form>
+<div id="results" aria-live="polite">{% include "results.html" %}</div>
+{% endblock %}

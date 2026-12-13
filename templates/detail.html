@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ resource.title }}{% endblock %}
+{% block content %}
+<a href="{% url resource.category.kind %}">← {{ resource.category.get_kind_display }}</a>
+<h1 class="mt-5">{{ resource.title }}</h1>
+{% if resource.book %}
+  <p>{{ resource.book.authors }} {{ resource.book.publisher }} {{ resource.book.year|default:"" }} {{ resource.book.isbn }}</p>
+{% else %}
+  <p>{{ resource.equipment.manufacturer }} {{ resource.equipment.model }} {{ resource.equipment.specs }}</p>
+{% endif %}
+<p>{{ resource.description }}</p>
+<div id="schedule" aria-live="polite">{% include "schedule.html" %}</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Каталог{% endblock %} · Школьный фонд</title>
+  <link rel="stylesheet" href="{% static 'dist/app.css' %}">
+  <link rel="stylesheet" href="{% static 'school.css' %}">
+  <script defer src="{% static 'dist/htmx.min.js' %}"></script>
+</head>
+<body hx-history="false">
+<header>
+  <nav class="wrap flex flex-wrap items-center gap-5">
+    <a class="brand" href="{% url 'catalog' %}"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 4q8-1 14 4v21Q9 24 1 25zm30 0q-8-1-14 4v21q6-5 14-4z"/></svg>Школьный фонд</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'catalog' %}">Каталог</a>
+      <a href="{% url 'mine' %}">Мои брони</a>
+      {% if perms.circulation.manage_loans %}<a href="{% url 'desk' %}">Выдача и возврат</a>{% endif %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Управление</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}"><span class="account">{{ user.get_short_name|default:user.username }}</span> {% csrf_token %}<button class="link">Выйти</button></form>
+    {% endif %}
+  </nav>
+</header>
+<main class="wrap">
+  {% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

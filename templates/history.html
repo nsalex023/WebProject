@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{% if desk %}Выдача и возврат{% else %}Мои брони{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if desk %}Выдача и возврат{% else %}Мои брони{% endif %}</h1>
+<form id="filters" class="row search" {% if desk %}method="post" hx-post{% else %}method="get" hx-get{% endif %}="{{ request.path }}" hx-target="#records"
+      hx-trigger="submit, input changed delay:350ms from:#search, change from:select"
+      hx-sync="this:replace">
+  {% if desk %}{% csrf_token %}{% endif %}
+  <input id="search" type="search" aria-label="Поиск по броням" name="q" value="{{ query }}" maxlength="100"
+         placeholder="{% if desk %}Получатель, название или номер{% else %}Название или инвентарный номер{% endif %}">
+  <select name="status" aria-label="Статус">
+    <option value="">Все статусы</option>
+    {% for key, name in statuses.items %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button>Найти</button>
+</form>
+<div id="records" aria-live="polite">{% include "records.html" %}</div>
+{% endblock %}

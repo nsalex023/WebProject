@@ -1,0 +1,26 @@
+<form method="get" class="panel" hx-get="{{ request.path }}" hx-target="#schedule" hx-replace-url="true" hx-sync="this:replace">
+  <h3>Время бронирования · Москва</h3>
+  {{ form.non_field_errors }}
+  <div class="row dates">
+    {% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button>Проверить доступность</button>
+  </div>
+</form>
+<h2>{% if interval %}Свободные экземпляры{% else %}Расписание экземпляров{% endif %}</h2>
+{% if interval %}<p><a href="{{ request.path }}">Посмотреть всё расписание</a></p>{% endif %}
+{% for item in items %}
+  <article class="panel">
+    <h3>{{ item.number }} · {{ item.location }}</h3>
+    {% for slot in item.slots %}
+      <p>{% if slot.end <= now %}Ожидается возврат{% else %}Занято с {{ slot.start|date:"d.m.Y H:i" }} до {{ slot.end|date:"d.m.Y H:i" }}{% endif %}</p>
+    {% empty %}<p>Нет активных броней</p>{% endfor %}
+    {% if interval %}
+      <form method="post" action="{% url 'action' 'reserve' item.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="start" value="{{ interval.start|date:'c' }}">
+        <input type="hidden" name="end" value="{{ interval.end|date:'c' }}">
+        <button>Забронировать с {{ interval.start|date:"d.m H:i" }} до {{ interval.end|date:"d.m H:i" }}</button>
+      </form>
+    {% endif %}
+  </article>
+{% empty %}<p>Нет доступных экземпляров. Попробуйте выбрать другое время.</p>{% endfor %}

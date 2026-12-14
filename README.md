@@ -6,30 +6,71 @@
 
 ## Локальный запуск
 
-Основная база — **PostgreSQL**. Для локального запуска нужны Linux, Bash, Python 3.12–3.14 с uv либо venv и pip, Node.js 22 с npm и серверные и клиентские утилиты PostgreSQL. Для уже созданного кластера нужна та же основная версия PostgreSQL, которая указана в `.postgres/data/PG_VERSION`. При первой установке Python- и npm-пакетов понадобится интернет.
+Приложение работает на [127.0.0.1:8000](http://127.0.0.1:8000/). Запускайте его от обычного пользователя. Для первого запуска нужен интернет, чтобы установить пакеты Python и npm.
 
-```bash
-./local.sh
+### Что установить заранее
+
+| Зависимость | Для чего нужна |
+| --- | --- |
+| [Python](https://www.python.org/downloads/) 3.12–3.14 с venv и pip | Виртуальное окружение и сервер Django. На Linux можно использовать uv |
+| [Node.js](https://nodejs.org/) 22 с npm | Сборка стилей Tailwind CSS и подготовка HTMX |
+| [PostgreSQL](https://www.postgresql.org/download/) 16–18 с сервером, командными утилитами и ICU | Локальная база. Для нового проекта рекомендуется версия 18 |
+| [Git](https://git-scm.com/downloads) | Клонирование и обновление репозитория. При скачивании ZIP можно обойтись без Git |
+
+Скрипты сами устанавливают Django 5.2 LTS, django-environ и Psycopg из [requirements.txt](requirements.txt), а также Tailwind CSS и HTMX из [package-lock.json](package-lock.json). При повторном запуске используются установленные пакеты.
+
+Склонируйте репозиторий или распакуйте ZIP в личную папку, где у вас есть права записи. Выполняйте следующие команды в корне проекта.
+
+```text
+git clone https://github.com/nsalex023/WebProject.git
+cd WebProject
 ```
 
-Скрипт подготовит окружение .venv, установит Django 5.2 LTS и Psycopg, соберёт Tailwind CSS, скопирует HTMX, создаст ключ в .env при его отсутствии, запустит локальный PostgreSQL и применит миграции. Существующие учётные записи сохраняются. Если активного администратора нет, скрипт предложит создать его в терминале.
+### Windows 10 и 11
 
-- [Вход](http://127.0.0.1:8000/login/) и [панель администратора](http://127.0.0.1:8000/admin/).
-- На новом компьютере `./local.sh --demo` создаст пустую базу и добавит два экземпляра книги и один ноутбук. Установка из Git не переносит данные пользователей.
-- Ctrl+C останавливает Django. PostgreSQL остаётся запущенным. Чтобы завершить его после остановки Django, выполните `.venv/bin/python -m config.local_postgres stop`. При следующем запуске `./local.sh` сам поднимет кластер.
-- После изменения шаблонов обновите стили командой `npm run build`. Сгенерированная статика хранится в `static/dist/`.
+Проверьте, что в новом терминале работают `py -3 --version` или `python --version`, а также `node --version` и `npm.cmd --version`. Скрипт ищет PostgreSQL в `C:\Program Files\PostgreSQL\<версия>\bin` и в PATH. При нестандартной установке добавьте каталог bin в PATH и откройте терминал заново.
+
+Самый простой вариант — дважды щёлкнуть [local.bat](local.bat) в Проводнике. В командной строке для запуска с демонстрационными данными выполните
+
+```bat
+local.bat --demo
+```
+
+Из PowerShell можно запустить [local.ps1](local.ps1) с тем же набором примеров.
+
+```powershell
+.\local.ps1 -Demo
+```
+
+Для обычного запуска используйте `.\local.ps1` или `.\local.bat`. Если политика PowerShell запрещает запуск скриптов, запустите `.\local.bat` прямо из PowerShell. Менять настройки безопасности или устанавливать WSL не нужно.
+
+### Linux
+
+Проверьте, что установлены Bash и утилиты PostgreSQL, в том числе `initdb`, `pg_ctl`, `pg_dump` и `pg_restore`. В Ubuntu скрипт ищет их также через `pg_config` и в `/usr/lib/postgresql/`.
+
+```bash
+./local.sh --demo
+```
+
+Для обычного запуска достаточно `./local.sh`.
+
+### Первый вход и остановка
+
+1. Скрипт подготовит `.venv`, соберёт статику, создаст ключ в `.env`, запустит PostgreSQL, применит миграции и настроит группы. Параметр `--demo` добавляет два экземпляра книги и один ноутбук. Без него новый каталог пустой.
+2. Если в базе нет активного администратора, введите в терминале логин и пароль. При вводе пароля символы скрыты. Повторный запуск сохраняет пользователей и каталог.
+3. Откройте [страницу входа](http://127.0.0.1:8000/login/) или [панель администратора](http://127.0.0.1:8000/admin/). Оставьте терминал открытым.
+4. Для остановки Django нажмите Ctrl+C. PostgreSQL останется запущенным. Чтобы остановить и его, на Windows выполните `.\.venv\Scripts\python.exe -m config.local_postgres stop`, на Linux — `.venv/bin/python -m config.local_postgres stop`. При следующем запуске скрипт снова запустит базу.
 
 ### Где находятся данные
 
-Скрипт запускается от обычного пользователя без sudo. Он управляет только кластером в `.postgres/data/`. Для связи с Django служит закрытый Unix-сокет `.postgres/run/.s.PGSQL.55432`. TCP отключён. Системная служба на порту 5432 не требуется. Войти от имени `school_app` через этот сокет может локальный пользователь, создавший кластер. У роли приложения нет прав суперпользователя и создания баз.
+Скрипты управляют только кластером проекта в `.postgres/data/`. Рабочая база называется `school`, тестовая — `test_school`. Для уже созданного кластера нужна версия PostgreSQL, указанная в `.postgres/data/PG_VERSION`. Системную службу на порту 5432 менять не требуется.
 
-Рабочая база называется `school`, тестовая — `test_school`. Для проверки подключения после запуска выполните из корня проекта следующую команду.
+- На Windows сервер доступен только на `127.0.0.1:55432`. При инициализации генерируются отдельные пароли для владельца кластера и роли приложения. Они находятся в `.postgres/owner.password` и `.postgres/app.password`. Не передавайте эти файлы другим людям.
+- На Linux используется закрытый Unix-сокет `.postgres/run/.s.PGSQL.55432` с проверкой локального пользователя. TCP отключён.
+- Роль `school_app` не имеет прав суперпользователя и создания баз. Внешний сервер можно настроить через [.env.example](.env.example). Если скрипту не удаётся запустить PostgreSQL, проверьте `.postgres/server.log`.
 
-```bash
-psql -h "$PWD/.postgres/run" -p 55432 -U school_app -d school -c 'SELECT current_database(), current_user;'
-```
+В Git не попадают `.postgres/`, `.env`, `backups/` и файлы SQLite. **Не удаляйте .postgres и не выполняйте git clean -fdx в рабочем проекте.** На новом компьютере из Git создаётся отдельная база без ваших пользователей. Для переноса данных используйте резервную копию. Не копируйте между системами `.venv`, `node_modules` и каталог кластера.
 
-Каталоги `.postgres/`, `backups/`, файл `.env` и SQLite исключены из Git. **Не удаляйте .postgres и не выполняйте git clean -fdx в рабочем проекте.** Для переноса на другой компьютер сделайте резервную копию. Сохраняйте её отдельно от папки проекта.
 
 ### Проверка сценария
 
@@ -39,19 +80,34 @@ psql -h "$PWD/.postgres/run" -p 55432 -U school_app -d school -c 'SELECT current
 
 ### Проверки и резервная копия
 
-Настройки читаются из .env через django-environ. Переменные окружения имеют приоритет. Выполняйте команды в корне проекта при работающем локальном PostgreSQL.
+Настройки читаются из `.env` через django-environ. Переменные окружения имеют приоритет. Выполняйте команды в новом терминале из корня проекта при работающем локальном PostgreSQL. Первая команда проверки должна вывести `postgresql school` для локального кластера.
+
+**Windows (PowerShell или cmd)**
+
+```powershell
+.\.venv\Scripts\python.exe manage.py shell -c "from django.db import connection; connection.ensure_connection(); print(connection.vendor, connection.settings_dict['NAME'])"
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\.venv\Scripts\python.exe manage.py test --keepdb
+.\.venv\Scripts\python.exe manage.py backup_school
+```
+
+**Linux**
 
 ```bash
 source .venv/bin/activate
+python manage.py shell -c "from django.db import connection; connection.ensure_connection(); print(connection.vendor, connection.settings_dict['NAME'])"
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test --keepdb
 python manage.py backup_school
 ```
 
+После изменения шаблонов пересоберите стили через `npm.cmd run build` на Windows или `npm run build` на Linux. Файлы появятся в `static/dist/`.
+
 Флаг `--keepdb` использует заранее созданную базу `test_school`. Перед тестами убедитесь, что в настройках выбрана база разработки. Внешнему PostgreSQL нужна отдельная тестовая база либо право создать её.
 
-Команда `backup_school` создаёт архив `backups/school-*.dump` через pg_dump и проверяет чтение архива через pg_restore. Проверку восстановления проводите в отдельной пустой базе. Пример для локального кластера на том же компьютере, где `archive` указывает на выбранный файл из backups.
+Команда `backup_school` создаёт архив `backups/school-*.dump` через pg_dump и проверяет чтение архива через pg_restore. Проверку восстановления проводите в отдельной пустой базе. Пример для локального кластера Linux на том же компьютере, где `archive` указывает на выбранный файл из backups.
 
 ```bash
 archive="backups/имя-вашей-копии.dump"
@@ -139,7 +195,7 @@ psql -h "$PWD/.postgres/run" -p 55432 -U school_app -d school_restore -c 'SELECT
 
 Проверка пересечений и запись выполняются в одной короткой транзакции. В PostgreSQL операции, влияющие на доступность, блокируют строку экземпляра через `select_for_update()`. Заявки на разные экземпляры могут обрабатываться одновременно.
 
-- По умолчанию выбран локальный PostgreSQL. Для подключения к существующему серверу задайте `SCHOOL_DB_HOST`, `SCHOOL_DB_PORT`, `SCHOOL_DB_NAME`, `SCHOOL_DB_USER` и `SCHOOL_DB_PASSWORD` по образцу [.env.example](.env.example). При внешнем подключении `local.sh` пропускает управление кластером.
+- По умолчанию выбран локальный PostgreSQL. Для подключения к существующему серверу задайте `SCHOOL_DB_HOST`, `SCHOOL_DB_PORT`, `SCHOOL_DB_NAME`, `SCHOOL_DB_USER` и `SCHOOL_DB_PASSWORD` по образцу [.env.example](.env.example). При внешнем подключении скрипты пропускают управление кластером.
 - Для проверки совместимости с SQLite можно выполнить `SCHOOL_DB=sqlite .venv/bin/python manage.py test`. Этот режим использует файловую тестовую БД и транзакции `IMMEDIATE`.
 - Исходная SQLite после переноса остаётся снимком на момент переключения. Новые записи поступают только в выбранную базу. Если на другом компьютере есть старая SQLite и отсутствует локальный кластер, скрипт остановится перед созданием новой базы. Переключение переменной не переносит записи.
 

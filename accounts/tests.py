@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from contextlib import closing
 from io import StringIO
@@ -38,6 +39,7 @@ class BackupTests(TransactionTestCase):
             call_command("setup_school", demo=True, stdout=StringIO())
             call_command("backup_school", stdout=StringIO())
             (path,) = (Path(directory) / "backups").glob("*.sqlite3")
-            self.assertEqual(path.stat().st_mode & 0o077, 0)
+            if os.name != "nt":
+                self.assertEqual(path.stat().st_mode & 0o077, 0)
             with closing(sqlite3.connect(path)) as copy:
                 self.assertEqual(copy.execute("SELECT COUNT(*) FROM catalog_item").fetchone(), (3,))

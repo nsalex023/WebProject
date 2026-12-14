@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import environ
@@ -63,6 +64,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 
 database = env("SCHOOL_DB", default="postgresql")
+LOCAL_POSTGRES = database == "postgresql" and "SCHOOL_DB_HOST" not in os.environ
 if database == "sqlite":
     DATABASES = {
         "default": {
@@ -74,15 +76,21 @@ if database == "sqlite":
     }
 elif database == "postgresql":
     socket_dir = str(BASE_DIR / ".postgres" / "run")
-    host = env("SCHOOL_DB_HOST", default=socket_dir)
+    host = env("SCHOOL_DB_HOST", default="127.0.0.1" if os.name == "nt" else socket_dir)
+    password = env("SCHOOL_DB_PASSWORD", default="")
+    if LOCAL_POSTGRES and os.name == "nt":
+        password_file = BASE_DIR / ".postgres" / "app.password"
+        # Первый запуск создаёт файл до старта Django.
+        if password_file.is_file():
+            password = password_file.read_text(encoding="ascii").strip()
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
             "NAME": env("SCHOOL_DB_NAME", default="school"),
             "USER": env("SCHOOL_DB_USER", default="school_app"),
-            "PASSWORD": env("SCHOOL_DB_PASSWORD", default=""),
+            "PASSWORD": password,
             "HOST": host,
-            "PORT": env.int("SCHOOL_DB_PORT", default=55432 if host == socket_dir else 5432),
+            "PORT": env.int("SCHOOL_DB_PORT", default=55432 if LOCAL_POSTGRES else 5432),
         }
     }
 else:

@@ -1,7 +1,8 @@
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest import skipUnless
+from unittest import skipIf, skipUnless
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -18,6 +19,7 @@ class LocalPostgresTests(SimpleTestCase):
         for db in ({}, {"HOST": "127.0.0.1"}):
             with (
                 patch.object(local_postgres, "DATABASES", {"default": db}),
+                patch.object(local_postgres, "LOCAL_POSTGRES", False),
                 patch.object(local_postgres, "binary") as binary,
             ):
                 local_postgres.manage("start")
@@ -32,6 +34,7 @@ class LocalPostgresTests(SimpleTestCase):
                 with self.assertRaisesRegex(SystemExit, "SQLite"):
                     local_postgres.initialize("tester")
 
+    @skipIf(os.name == "nt", "Проверка Unix-сокета")
     def test_local_cluster_uses_private_socket(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -47,6 +50,7 @@ class LocalPostgresTests(SimpleTestCase):
             with (
                 patch.multiple(
                     local_postgres,
+                    LOCAL_POSTGRES=True,
                     ROOT=root,
                     DATA=data,
                     SOCKET=root / "run",
@@ -93,6 +97,7 @@ class PostgreSQLBackupTests(TransactionTestCase):
         with TemporaryDirectory() as directory, self.settings(BASE_DIR=Path(directory)):
             call_command("backup_school")
             (path,) = (Path(directory) / "backups").glob("*.dump")
-            self.assertEqual(path.stat().st_mode & 0o077, 0)
+            if os.name != "nt":
+                self.assertEqual(path.stat().st_mode & 0o077, 0)
             with path.open("rb") as stream:
                 self.assertEqual(stream.read(5), b"PGDMP")

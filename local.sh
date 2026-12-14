@@ -11,7 +11,7 @@ if [[ ! -x .venv/bin/python ]]; then
     fi
 fi
 python=.venv/bin/python
-if ! "$python" -c 'import django, environ; assert (5, 2, 8) <= django.VERSION[:3] < (5, 3, 0)' 2>/dev/null; then
+if ! "$python" -c 'import django, environ, psycopg; assert (5, 2, 8) <= django.VERSION[:3] < (5, 3, 0)' 2>/dev/null; then
     if command -v uv >/dev/null; then
         uv pip install --python "$python" -r requirements.txt
     else
@@ -26,6 +26,7 @@ if [[ ! -f .env && -z "${SECRET_KEY:-}" ]]; then
     (umask 077; set -C; "$python" -c 'import secrets; print("SECRET_KEY=" + secrets.token_urlsafe(64))' > .env)
 fi
 export DEBUG=1
+"$python" -m config.local_postgres start
 "$python" manage.py check
 "$python" manage.py migrate
 "$python" manage.py setup_school "$@"

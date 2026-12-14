@@ -62,7 +62,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 
-database = env("SCHOOL_DB", default="sqlite")
+database = env("SCHOOL_DB", default="postgresql")
 if database == "sqlite":
     DATABASES = {
         "default": {
@@ -73,14 +73,16 @@ if database == "sqlite":
         }
     }
 elif database == "postgresql":
+    socket_dir = str(BASE_DIR / ".postgres" / "run")
+    host = env("SCHOOL_DB_HOST", default=socket_dir)
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": env("SCHOOL_DB_NAME"),
-            "USER": env("SCHOOL_DB_USER"),
+            "NAME": env("SCHOOL_DB_NAME", default="school"),
+            "USER": env("SCHOOL_DB_USER", default="school_app"),
             "PASSWORD": env("SCHOOL_DB_PASSWORD", default=""),
-            "HOST": env("SCHOOL_DB_HOST", default="127.0.0.1"),
-            "PORT": env.int("SCHOOL_DB_PORT", default=5432),
+            "HOST": host,
+            "PORT": env.int("SCHOOL_DB_PORT", default=55432 if host == socket_dir else 5432),
         }
     }
 else:

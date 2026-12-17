@@ -8,7 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 os.environ.setdefault("SCHOOL_ENV_FILE", str(Path(__file__).resolve().parents[2] / ".env"))
 
 from .settings import *  # noqa: E402,F403
-from .settings import DATABASES, LOCAL_POSTGRES, SECRET_KEY  # noqa: E402
+from .settings import DATABASES, LOCAL_POSTGRES, SECRET_KEY, env  # noqa: E402
 
 if LOCAL_POSTGRES or DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
     raise ImproperlyConfigured("Для сервера укажите отдельную PostgreSQL в SCHOOL_DB_HOST.")
@@ -20,6 +20,8 @@ ALLOWED_HOSTS = ["school.nslana.tech"]
 STATIC_URL = "/static/"
 STATIC_ROOT = Path("/var/www/webproject-static")
 BACKUP_DIR = Path("/var/backups/webproject")
+BACKUP_KEEP = env.int("SCHOOL_BACKUP_KEEP", default=7)
+BACKUP_UPDATE_KEEP = env.int("SCHOOL_BACKUP_UPDATE_KEEP", default=3)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 3600

@@ -101,3 +101,51 @@ class PostgreSQLBackupTests(TransactionTestCase):
                 self.assertEqual(path.stat().st_mode & 0o077, 0)
             with path.open("rb") as stream:
                 self.assertEqual(stream.read(5), b"PGDMP")
+
+    @skipIf(os.name == "nt", "Ротация серверных копий на Debian")
+    def test_server_rotation(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with self.settings(BACKUP_DIR=root, BACKUP_KEEP=2, BACKUP_UPDATE_KEEP=2):
+                old = [root / f"school-2026010{i}-010203-000000.dump" for i in range(1, 4)]
+                for path in old:
+                    path.touch()
+                unrelated = root / "school-preserve.dump"
+                unrelated.touch()
+                link = root / "school-20250101-010203-000000.dump"
+                link.symlink_to(unrelated)
+                call_command("backup_school")
+                self.assertEqual([p.exists() for p in old], [False, False, True])
+                self.assertTrue(link.is_symlink())
+                self.assertTrue(unrelated.exists())
+                regular = set(root.glob("school-2*.dump")) - {link}
+                self.assertEqual(len(regular), 2)
+                for _ in range(3):
+                    call_command("backup_school", before_update=True)
+                self.assertEqual(len(list(root.glob("school-before-update-*.dump"))), 2)
+                self.assertTrue(all(path.exists() for path in regular))
+                call_command("backup_school")
+                self.assertFalse(old[-1].exists())
+                self.assertEqual(len(list(root.glob("school-before-update-*.dump"))), 2)
+
+    @skipIf(os.name == "nt", "Ротация серверных копий на Debian")
+    def test_failed_check_keeps_archives(self):
+        with (
+            TemporaryDirectory() as directory,
+            self.settings(BACKUP_DIR=Path(directory), BACKUP_KEEP=2),
+        ):
+            root = Path(directory)
+            existing = {root / f"school-2026010{i}-010203-000000.dump" for i in range(1, 4)}
+            for path in existing:
+                path.touch()
+            with patch(
+                "accounts.management.commands.backup_school.subprocess.run",
+                side_effect=[None, subprocess.CalledProcessError(1, "pg_restore")],
+            ):
+                with self.assertRaises(CommandError):
+                    call_command("backup_school")
+            self.assertEqual(set(root.glob("*.dump")), existing)
+            self.assertFalse(list(root.glob("*.part")))
+            with self.settings(BACKUP_KEEP=1), self.assertRaises(CommandError):
+                call_command("backup_school")
+            self.assertEqual(set(root.glob("*.dump")), existing)

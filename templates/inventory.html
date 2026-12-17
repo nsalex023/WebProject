@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Инвентарь{% endblock %}
+{% block content %}
+<div class="no-print">
+  <a href="{% url 'desk' %}">← Выдача и возврат</a>
+  <h1>Инвентарь</h1>
+  <section class="panel">
+    <h2>Обмен с Excel</h2>
+    <form method="post" class="row" action="{% url 'download' %}">
+      {% csrf_token %}
+      <button>Выгрузить весь фонд</button>
+      <button class="link" name="template" value="1">Скачать шаблон</button>
+    </form>
+    {% if can_import %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <p>Одна строка — один новый экземпляр. Укажите тип «Книги» или «Оборудование». Повтор инвентарного номера отменяет импорт всей таблицы.</p>
+      {{ form.as_p }}
+      <button>Добавить из Excel</button>
+    </form>
+    {% endif %}
+  </section>
+  <h2>QR-этикетки</h2>
+  <p>Печать текущей страницы — Ctrl+P. Код открывает экземпляр после входа. Локальные ссылки работают на этом компьютере.</p>
+  <form method="get" class="row search">
+    <input type="search" aria-label="Инвентарный номер" placeholder="Инвентарный номер" name="q" value="{{ query }}">
+    <button>Найти</button>
+  </form>
+</div>
+<div class="labels">
+{% for item in page %}
+  <a class="sticker" href="{% url 'item' item.pk %}">
+    <img width="112" height="112" src="{% url 'qr' item.pk %}" alt="QR-код {{ item.number }}">
+    <div><strong>{{ item.number }}</strong><br>{{ item.resource.title }}<br>{{ item.location }}</div>
+  </a>
+{% empty %}<p>Экземпляров нет.</p>{% endfor %}
+</div>
+{% include "pagination.html" %}
+{% endblock %}

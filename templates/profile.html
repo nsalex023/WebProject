@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<div class="summary"><span>Личный кабинет</span><a href="{% url 'password_change' %}">Сменить пароль</a></div>
+<h1>{{ user.get_full_name|default:user.username }}</h1>
+{% if user.school_class %}<p>{{ user.school_class }} класс</p>{% endif %}
+<div class="metrics">
+<a class="panel" href="{% url 'mine' %}">Брони и выдачи<strong>{{ active }}</strong></a>
+<a class="panel" href="{% url 'mine' %}?status=outstanding">На руках<strong>{{ issued }}</strong></a>
+<div class="panel">Лимит на одно время<strong>{{ limit }}</strong></div>
+</div>
+<h2>Напоминания о возврате</h2>
+{% for row in due %}{% include "reminder.html" %}{% empty %}<p>Ближайших возвратов нет.</p>{% endfor %}
+<a class="button" href="{% url 'mine' %}">Открыть мои брони</a>
+{% endblock %}

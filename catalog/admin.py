@@ -3,8 +3,8 @@ from django.contrib import admin
 from books.models import Book
 from equipment.models import Equipment
 
-from .forms import ItemForm
-from .models import Category, Item
+from .forms import ItemForm, ResourceForm
+from .models import Category, Item, ResourcePhoto
 
 
 @admin.register(Category)
@@ -17,6 +17,15 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Book, Equipment)
 class ResourceAdmin(admin.ModelAdmin):
+    form = ResourceForm
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if form.cleaned_data["remove_image"]:
+            ResourcePhoto.objects.filter(resource=obj).delete()
+        elif image := form.cleaned_data["image"]:
+            ResourcePhoto.objects.update_or_create(resource=obj, defaults={"jpeg": image})
+
     list_display = ("title", "category")
     search_fields = ("title",)
 

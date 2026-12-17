@@ -1,8 +1,8 @@
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Prefetch
+from django.db.models import Exists, OuterRef, Prefetch
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.vary import vary_on_headers
@@ -10,7 +10,7 @@ from django.views.decorators.vary import vary_on_headers
 from bookings.forms import IntervalForm
 from bookings.queries import busy, conflicts
 
-from .models import Category, Item, Resource
+from .models import Category, Item, Resource, ResourcePhoto
 from .queries import catalog_cards
 
 
@@ -44,20 +44,36 @@ def catalog(request, kind=None):
 
 @login_required
 @vary_on_headers("HX-Request")
-def detail(request, pk):
+def detail(request, pk=None, item_id=None):
+    item = None
+    if item_id is not None:
+        item = get_object_or_404(Item, pk=item_id)
+        pk = item.resource_id
     resource = get_object_or_404(
-        Resource.objects.select_related("book", "equipment", "category"), pk=pk
+        Resource.objects.select_related("book", "equipment", "category").annotate(
+            has_photo=Exists(ResourcePhoto.objects.filter(resource_id=OuterRef("pk")))
+        ),
+        pk=pk,
     )
     now = timezone.now()
-    start = now.replace(second=0, microsecond=0) + timedelta(minutes=5)
+    start = timezone.localtime(now).replace(second=0, microsecond=0) + timedelta(minutes=5)
+    if "date" in request.GET:
+        try:
+            day = date.fromisoformat(request.GET["date"])
+            if timezone.localdate() < day and day.year < 9999:
+                start = timezone.make_aware(datetime.combine(day, time(9)))
+        except ValueError:
+            pass
     form = IntervalForm(
-        request.GET or None,
+        request.GET if "start" in request.GET or "end" in request.GET else None,
         initial={
             "start": start,
             "end": start + timedelta(hours=1),
         },
     )
     items = resource.items.filter(state=Item.State.ACTIVE).order_by("number")
+    if item:
+        items = items.filter(pk=item.pk)
     interval = None
     if form.is_valid():
         interval = form.cleaned_data
@@ -74,6 +90,7 @@ def detail(request, pk):
         "schedule.html" if fragment else "detail.html",
         {
             "resource": resource,
+            "selected_item": item,
             "items": items,
             "form": form,
             "interval": interval,

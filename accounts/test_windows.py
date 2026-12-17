@@ -32,6 +32,7 @@ class WindowsLauncherTests(SimpleTestCase):
                 commands = [call.args[0] for call in run.call_args_list]
                 self.assertIn((python, "-m", "pip", "install", "-r", "requirements.txt"), commands)
                 self.assertIn(("npm.cmd", "ci"), commands)
+                self.assertIn((python, "manage.py", "clearsessions"), commands)
                 self.assertIn((python, "manage.py", "setup_school", "--demo"), commands)
                 self.assertEqual(commands[-1][-2:], ("runserver", "127.0.0.1:8000"))
                 env = (base / ".env").read_text()

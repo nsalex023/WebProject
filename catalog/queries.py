@@ -1,11 +1,11 @@
 import re
 
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 
 from bookings.queries import busy
 
-from .models import Item, Resource
+from .models import Item, Resource, ResourcePhoto
 
 
 def catalog_cards(kind, category, query, available):
@@ -30,6 +30,7 @@ def catalog_cards(kind, category, query, available):
     occupied = busy(now).filter(start__lte=now).order_by().values("item_id")
     active = Q(items__state=Item.State.ACTIVE)
     cards = cards.annotate(
+        has_photo=Exists(ResourcePhoto.objects.filter(resource_id=OuterRef("pk"))),
         total=Count("items", filter=active),
         free=Count("items", filter=active & ~Q(items__pk__in=occupied)),
     )

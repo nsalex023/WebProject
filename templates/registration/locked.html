@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Пауза перед входом{% endblock %}
+{% block content %}<section class="panel narrow"><h1>Вход временно ограничен</h1>
+<p>Слишком много попыток. Попробуйте снова через 15 минут.</p><a href="{% url 'login' %}">Вернуться ко входу</a></section>{% endblock %}

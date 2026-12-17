@@ -16,3 +16,7 @@ class IntervalForm(forms.Form):
         if data.get("start") and data.get("end") and data["end"] <= data["start"]:
             raise forms.ValidationError("Конец должен быть позже начала.")
         return data
+
+
+class ExtendForm(forms.Form):
+    end = forms.DateTimeField(label="Новый срок возврата")

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Смена пароля{% endblock %}
+{% block content %}
+<section class="panel entry narrow">
+  <h1>Смена пароля</h1>
+  {% if user.must_change_password %}<p class="notice">Вам выдали временный пароль. Замените его, чтобы продолжить.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Сохранить новый пароль</button>
+  </form>
+</section>
+{% endblock %}

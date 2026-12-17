@@ -2,12 +2,21 @@
 {% block title %}{{ resource.title }}{% endblock %}
 {% block content %}
 <a href="{% url resource.category.kind %}">← {{ resource.category.get_kind_display }}</a>
-<h1 class="mt-5">{{ resource.title }}</h1>
+<div class="detail-title">
+{% if resource.has_photo %}<img src="{% url 'picture' resource.pk %}" class="detail-photo" alt="{{ resource.title }}">{% endif %}
+<div><h1 class="mt-5">{{ resource.title }}</h1>
 {% if resource.book %}
   <p>{{ resource.book.authors }} {{ resource.book.publisher }} {{ resource.book.year|default:"" }} {{ resource.book.isbn }}</p>
 {% else %}
   <p>{{ resource.equipment.manufacturer }} {{ resource.equipment.model }} {{ resource.equipment.specs }}</p>
 {% endif %}
 <p>{{ resource.description }}</p>
+<a href="{% url 'calendar' resource.pk %}">Календарь бронирования →</a>
+{% if selected_item %}
+<p>Экземпляр {{ selected_item.number }} · {{ selected_item.get_state_display }} · {{ selected_item.location }}</p>
+<a href="{% url 'detail' resource.pk %}">Все экземпляры</a>
+{% if perms.circulation.manage_loans %}<a class="button" href="{% url 'desk' %}?q={{ selected_item.number|urlencode }}">Открыть в журнале выдачи</a>{% endif %}
+{% endif %}
+</div></div>
 <div id="schedule" aria-live="polite">{% include "schedule.html" %}</div>
 {% endblock %}

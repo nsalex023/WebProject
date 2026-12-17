@@ -25,7 +25,7 @@ def prepare_python():
         [
             PYTHON,
             "-c",
-            "import django, environ, psycopg; assert (5,2,8) <= django.VERSION[:3] < (5,3,0)",
+            "import django, environ, psycopg, axes, openpyxl, defusedxml, qrcode, PIL; assert (5,2,8) <= django.VERSION[:3] < (5,3,0)",
         ],
         stderr=subprocess.DEVNULL,
     )
@@ -65,6 +65,7 @@ def main():
     run(PYTHON, "-m", "config.local_postgres", "start")
     run(PYTHON, "manage.py", "check")
     run(PYTHON, "manage.py", "migrate")
+    run(PYTHON, "manage.py", "clearsessions")
     run(PYTHON, "manage.py", "setup_school", *(["--demo"] if args.demo else []))
     run(
         PYTHON,

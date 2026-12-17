@@ -1,0 +1,33 @@
+<div class="calendar-layout">
+<section class="panel">
+  <div class="summary">
+    <a aria-label="Предыдущий месяц" href="?date={{ previous|date:'Y-m-d' }}" hx-get="?date={{ previous|date:'Y-m-d' }}" hx-target="#month" hx-push-url="true">←</a>
+    <strong>{{ selected|date:"F Y"|capfirst }}</strong>
+    <a aria-label="Следующий месяц" href="?date={{ following|date:'Y-m-d' }}" hx-get="?date={{ following|date:'Y-m-d' }}" hx-target="#month" hx-push-url="true">→</a>
+  </div>
+  <div class="month-grid">
+    {% for day in weekdays %}<span>{{ day }}</span>{% endfor %}
+    {% for day,count in days %}
+      {% if day.month != selected.month or day < today %}
+        <span class="muted">{{ day.day }}</span>
+      {% else %}
+        <a href="?date={{ day|date:'Y-m-d' }}" hx-get="?date={{ day|date:'Y-m-d' }}" hx-target="#month" hx-push-url="true"
+           {% if day == selected %}aria-current="date"{% endif %}>
+          {{ day.day }}{% if count %}<small>{{ count }}</small>{% endif %}
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <p>Цифра в кружке показывает число действующих и предстоящих броней на день, включая задержанные возвраты.</p>
+  <a href="?date={{ today|date:'Y-m-d' }}">Сегодня</a>
+</section>
+<section class="panel">
+  <h2>{{ selected|date:"j E" }}</h2>
+  {% if selected >= today %}
+    {% for slot in agenda %}<p><b>{{ slot.item.number }}</b><br>
+      {% if slot.end <= now %}Ожидается возврат{% else %}{{ slot.start|date:"d.m H:i" }} — {{ slot.end|date:"d.m H:i" }}{% endif %}
+    </p>{% empty %}<p>Активных броней на этот день нет.</p>{% endfor %}
+    <a class="button" href="{% url 'detail' resource.pk %}?date={{ selected|date:'Y-m-d' }}">Выбрать время</a>
+  {% else %}<p>Выберите сегодняшний или будущий день.</p>{% endif %}
+</section>
+</div>

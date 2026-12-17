@@ -54,3 +54,10 @@ class Item(models.Model):
 
     def __str__(self):
         return f"{self.number} · {self.resource}"
+
+
+class ResourcePhoto(models.Model):
+    resource = models.OneToOneField(
+        Resource, models.CASCADE, primary_key=True, related_name="photo"
+    )
+    jpeg = models.BinaryField()

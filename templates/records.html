@@ -1,13 +1,13 @@
 <div class="summary">
   <span>Записей · {{ page.paginator.count }}</span>
-  {% if query or status %}<a href="{{ request.path }}">Сбросить фильтры</a>{% endif %}
+  {% if query or status or selected_class %}<a href="{{ request.path }}">Сбросить фильтры</a>{% endif %}
 </div>
 {% for row in page %}
   <article class="panel record">
     <div>
       <span class="badge {% if row.status == 'Просрочено' %}late{% elif row.loan.returned_at or row.cancelled_at %}past{% endif %}">{{ row.status }}</span>
       <h3><a href="{% url 'detail' row.item.resource_id %}">{{ row.item.resource }}</a> · {{ row.item.number }}</h3>
-      {% if desk %}<strong>{{ row.user.get_full_name }} ({{ row.user }})</strong>{% endif %}
+      {% if desk %}<strong>{{ row.user.get_full_name }} ({{ row.user }})</strong>{% if row.user.school_class %} · {{ row.user.school_class }} класс{% endif %}{% endif %}
       <p>{{ row.start|date:"d.m.Y H:i" }} — {{ row.end|date:"d.m.Y H:i" }} · {{ row.item.location }}</p>
       {% if row.cancelled_at %}
         <p>Отменено {{ row.cancelled_at|date:"d.m.Y H:i" }}{% if desk %} · {{ row.cancelled_by }}{% endif %}</p>
@@ -23,6 +23,17 @@
     <div class="operations">
       {% if row.loan and not row.loan.returned_at and desk %}
         <form method="post" action="{% url 'action' 'receive' row.pk %}">{% csrf_token %}<button>Принять возврат</button></form>
+        {% if row.status == "Выдано" %}
+          <details>
+            <summary>Продлить выдачу</summary>
+            <form method="post" action="{% url 'action' 'extend' row.pk %}">
+              {% csrf_token %}
+              <label for="extend-{{ row.pk }}">Новый срок возврата</label>
+              <input id="extend-{{ row.pk }}" name="end" type="datetime-local" required min="{{ row.end|date:'Y-m-d' }}T{{ row.end|date:'H:i' }}">
+              <button>Продлить</button>
+            </form>
+          </details>
+        {% endif %}
       {% elif row.can_cancel %}
         {% if desk and row.status == "Можно получить" %}
           {% if row.blocked %}<p class="error">Конфликт — предыдущий получатель ещё не вернул экземпляр.</p>
@@ -44,6 +55,6 @@
     </div>
   </article>
 {% empty %}
-  {% if query or status %}<p>По этим условиям броней нет.</p>{% else %}<p>Бронирований пока нет.</p><a href="{% url 'catalog' %}">Перейти в каталог →</a>{% endif %}
+  {% if query or status or selected_class %}<p>По этим условиям броней нет.</p>{% else %}<p>Бронирований пока нет.</p><a href="{% url 'catalog' %}">Перейти в каталог →</a>{% endif %}
 {% endfor %}
 {% include "pagination.html" %}

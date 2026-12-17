@@ -24,7 +24,7 @@ def history(user, desk, query, status, now):
     rows = Booking.objects.select_related("item__resource", "loan")
     if desk:
         rows = rows.select_related(
-            "user", "loan__issued_by", "loan__received_by", "cancelled_by"
+            "user__school_class", "loan__issued_by", "loan__received_by", "cancelled_by"
         ).annotate(blocked=Exists(outstanding().filter(item_id=OuterRef("item_id"))))
     else:
         rows = rows.filter(user=user)
@@ -34,6 +34,7 @@ def history(user, desk, query, status, now):
         if desk:
             match |= (
                 Q(user__username__iregex=pattern)
+                | Q(user__school_class__name__iregex=pattern)
                 | Q(user__first_name__iregex=pattern)
                 | Q(user__last_name__iregex=pattern)
             )
@@ -44,12 +45,13 @@ def history(user, desk, query, status, now):
     filters = {
         "ready": waiting & Q(start__lte=now),
         "future": waiting & Q(start__gt=now),
+        "outstanding": issued,
         "issued": issued & Q(end__gt=now),
         "overdue": issued & Q(end__lte=now),
         "closed": ~(waiting | issued),
     }
     if status in filters:
         rows = rows.filter(filters[status])
-    if status in ("ready", "future", "issued", "overdue"):
+    if status in ("ready", "future", "outstanding", "issued", "overdue"):
         return rows.order_by("start" if status == "future" else "end", "pk")
     return rows.order_by("-start", "-pk")

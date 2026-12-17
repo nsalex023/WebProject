@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Календарь бронирования{% endblock %}
+{% block content %}
+<a href="{% url 'detail' resource.pk %}">← {{ resource.title }}</a>
+<h1>Календарь бронирования</h1>
+<div id="month" aria-live="polite">{% include "month.html" %}</div>
+{% endblock %}

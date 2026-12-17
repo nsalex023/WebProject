@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Статистика{% endblock %}
+{% block content %}
+<a href="{% url 'desk' %}">← Выдача и возврат</a>
+<h1>Использование фонда</h1>
+<div class="row tabs">
+<a href="?period=7" {% if period == '7' %}aria-current="page"{% endif %}>7 дней</a>
+<a href="?period=30" {% if period == '30' %}aria-current="page"{% endif %}>30 дней</a>
+<a href="?period=90" {% if period == '90' %}aria-current="page"{% endif %}>90 дней</a>
+<a href="?period=all" {% if period == 'all' %}aria-current="page"{% endif %}>Всё время</a>
+</div>
+<div class="metrics">
+<div class="panel">Брони без отмен<strong>{{ bookings }}</strong></div>
+<div class="panel">Выдано за период<strong>{{ issued }}</strong></div>
+<div class="panel">Сейчас на руках<strong>{{ on_loan }}</strong></div>
+<a class="panel" href="{% url 'desk' %}?status=overdue">Сейчас просрочено<strong>{{ overdue }}</strong></a>
+</div>
+<section class="panel"><h2>Чаще всего берут</h2>
+{% for entry in popular %}
+<div class="ranking">
+<a href="{% url 'detail' entry.booking__item__resource_id %}">{{ entry.booking__item__resource__title }}</a>
+<meter min="0" max="{{ maximum }}" value="{{ entry.uses }}" aria-label="Число выдач"></meter>
+<strong>{{ entry.uses }}</strong>
+</div>
+{% empty %}<p>В этом периоде выдач пока нет.</p>{% endfor %}
+</section>
+{% if categories %}<section class="panel"><h2>Выдачи по категориям</h2>
+{% for cat in categories %}<p>{% if cat.booking__item__resource__category__kind == 'book' %}Книги{% else %}Оборудование{% endif %} · {{ cat.booking__item__resource__category__name }} — {{ cat.uses }}</p>{% endfor %}
+</section>{% endif %}
+{% endblock %}

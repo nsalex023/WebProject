@@ -2,12 +2,23 @@
 {% block title %}{% if desk %}Выдача и возврат{% else %}Мои брони{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if desk %}Выдача и возврат{% else %}Мои брони{% endif %}</h1>
+{% if desk %}<div class="row tabs">
+<a href="{% url 'statistics' %}">Статистика</a>
+{% if perms.catalog.view_item %}<a href="{% url 'inventory' %}">Excel и этикетки</a>{% endif %}
+{% if user.is_staff and perms.accounts.view_staffevent %}<a href="{% url 'admin:accounts_staffevent_changelist' %}">Журнал действий</a>{% endif %}
+</div>{% else %}<a href="{% url 'profile' %}">Личный кабинет и пароль →</a>{% if reminders_count %}<p class="notice"><a href="{% url 'profile' %}">Ближайшие и просроченные возвраты · {{ reminders_count }}</a></p>{% endif %}{% endif %}
 <form id="filters" class="row search" {% if desk %}method="post" hx-post{% else %}method="get" hx-get{% endif %}="{{ request.path }}" hx-target="#records"
       hx-trigger="submit, input changed delay:350ms from:#search, change from:select"
       hx-sync="this:replace">
   {% if desk %}{% csrf_token %}{% endif %}
   <input id="search" type="search" aria-label="Поиск по броням" name="q" value="{{ query }}" maxlength="100"
-         placeholder="{% if desk %}Получатель, название или номер{% else %}Название или инвентарный номер{% endif %}">
+         placeholder="{% if desk %}Получатель, класс, название или номер{% else %}Название или инвентарный номер{% endif %}">
+  {% if desk %}
+  <select name="school_class" aria-label="Класс">
+    <option value="">Все классы</option>
+    {% for class in classes %}<option value="{{ class.pk }}" {% if class.pk|stringformat:"s" == selected_class %}selected{% endif %}>{{ class.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
   <select name="status" aria-label="Статус">
     <option value="">Все статусы</option>
     {% for key, name in statuses.items %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ name }}</option>{% endfor %}

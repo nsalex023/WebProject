@@ -7,6 +7,7 @@
   <title>{% block title %}Каталог{% endblock %} · Школьный фонд</title>
   <link rel="stylesheet" href="{% static 'dist/app.css' %}">
   <link rel="stylesheet" href="{% static 'school.css' %}">
+  <meta name="htmx-config" content='{"allowEval":false,"historyRestoreAsHxRequest":false,"includeIndicatorStyles":false,"allowScriptTags":false}'>
   <script defer src="{% static 'dist/htmx.min.js' %}"></script>
 </head>
 <body hx-history="false">
@@ -15,10 +16,10 @@
     <a class="brand" href="{% url 'catalog' %}"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 4q8-1 14 4v21Q9 24 1 25zm30 0q-8-1-14 4v21q6-5 14-4z"/></svg>Школьный фонд</a>
     {% if user.is_authenticated %}
       <a href="{% url 'catalog' %}">Каталог</a>
-      <a href="{% url 'mine' %}">Мои брони</a>
+      <a href="{% url 'mine' %}">Мои брони{% if reminders_count %} <span class="counter" title="Ближайшие возвраты">{{ reminders_count }}</span>{% endif %}</a>
       {% if perms.circulation.manage_loans %}<a href="{% url 'desk' %}">Выдача и возврат</a>{% endif %}
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Управление</a>{% endif %}
-      <form method="post" action="{% url 'logout' %}"><span class="account">{{ user.get_short_name|default:user.username }}</span> {% csrf_token %}<button class="link">Выйти</button></form>
+      <form method="post" action="{% url 'logout' %}"><a href="{% url 'profile' %}" class="account" title="Личный кабинет">{{ user.get_short_name|default:user.username }}</a> {% csrf_token %}<button class="link">Выйти</button></form>
     {% endif %}
   </nav>
 </header>

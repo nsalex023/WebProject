@@ -4,6 +4,7 @@
     <form method="post" class="row">
       {% csrf_token %}
       <input type="hidden" name="q" value="{{ query }}">
+      <input type="hidden" name="school_class" value="{{ selected_class }}">
       <input type="hidden" name="status" value="{{ status }}">
   {% endif %}
   {% if page.has_previous %}

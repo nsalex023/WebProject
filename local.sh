@@ -11,7 +11,7 @@ if [[ ! -x .venv/bin/python ]]; then
     fi
 fi
 python=.venv/bin/python
-if ! "$python" -c 'import django, environ, psycopg; assert (5, 2, 8) <= django.VERSION[:3] < (5, 3, 0)' 2>/dev/null; then
+if ! "$python" -c 'import django, environ, psycopg, axes, openpyxl, defusedxml, qrcode, PIL; assert (5, 2, 8) <= django.VERSION[:3] < (5, 3, 0)' 2>/dev/null; then
     if command -v uv >/dev/null; then
         uv pip install --python "$python" -r requirements.txt
     else
@@ -29,6 +29,7 @@ export DEBUG=1
 "$python" -m config.local_postgres start
 "$python" manage.py check
 "$python" manage.py migrate
+"$python" manage.py clearsessions
 "$python" manage.py setup_school "$@"
 if ! "$python" manage.py shell -c 'from accounts.models import User; raise SystemExit(0 if User.objects.filter(is_superuser=True, is_active=True).exists() else 1)'; then
     "$python" manage.py createsuperuser

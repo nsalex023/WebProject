@@ -1,0 +1,3 @@
+<p class="notice {% if row.end <= now %}error{% endif %}">
+{% if row.end <= now %}Срок возврата прошёл{% else %}Скоро вернуть{% endif %} · <a href="{% url 'mine' %}">{{ row.item.resource }} ({{ row.item.number }})</a> · {{ row.end|date:"d.m.Y H:i" }}
+</p>

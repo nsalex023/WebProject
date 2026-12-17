@@ -13,6 +13,7 @@
       {% endif %}
       {{ card.category.name }}
     </span>
+    {% if card.has_photo %}<img class="card-photo" src="{% url 'picture' card.pk %}" alt="{{ card.title }}" loading="lazy">{% endif %}
     <h3>{{ card.title }}</h3>
     <p>{% if card.book %}{{ card.book.authors }}{% else %}{{ card.equipment.manufacturer }} {{ card.equipment.model }}{% endif %}</p>
     <div class="row">

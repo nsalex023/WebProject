@@ -1,3 +1,8 @@
 Django>=5.2.8,<5.3
 django-environ>=0.12,<1
 psycopg[binary]>=3.2,<4
+Pillow>=11.3,<14
+django-axes>=8.3,<9
+openpyxl>=3.1.5,<4
+defusedxml>=0.7,<1
+qrcode>=8,<9

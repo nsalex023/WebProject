@@ -10,10 +10,11 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.decorators.vary import vary_on_headers
 
+from accounts.models import SchoolClass
 from catalog.models import Item
-from circulation.services import issue, receive
+from circulation.services import extend, issue, receive
 
-from .forms import IntervalForm
+from .forms import ExtendForm, IntervalForm
 from .models import Booking
 from .queries import history
 from .services import cancel, reserve
@@ -26,6 +27,7 @@ def history_page(request, *, desk=False):
     statuses = {
         "ready": "Можно получить",
         "future": "Забронировано",
+        "outstanding": "Все на руках",
         "issued": "Выдано",
         "overdue": "Просрочено",
         "closed": "Завершено",
@@ -35,6 +37,11 @@ def history_page(request, *, desk=False):
     status = params.get("status", "")
     query = params.get("q", "").strip()[:100]
     rows = history(request.user, desk, query, status, timezone.now())
+    classes = SchoolClass.objects.all() if desk else []
+    selected_class = params.get("school_class", "") if desk else ""
+    if selected_class:
+        class_id = next((c.pk for c in classes if str(c.pk) == selected_class), None)
+        rows = rows.filter(user__school_class_id=class_id) if class_id else rows.none()
     page = Paginator(rows, 15).get_page(params.get("page"))
     fragment = request.headers.get("HX-Request") == "true"
     return render(
@@ -43,6 +50,8 @@ def history_page(request, *, desk=False):
         {
             "page": page,
             "desk": desk,
+            "classes": classes,
+            "selected_class": selected_class,
             "statuses": statuses,
             "status": status,
             "query": query,
@@ -74,6 +83,15 @@ def action(request, pk, operation):
                 target = "desk"
             cancel(request.user, pk, request.POST.get("reason", ""))
             messages.success(request, "Бронь отменена.")
+        elif operation == "extend":
+            target = "desk"
+            if not request.user.has_perm("circulation.manage_loans"):
+                raise PermissionDenied
+            form = ExtendForm(request.POST)
+            if not form.is_valid():
+                raise ValidationError("Укажите новый срок возврата.")
+            extend(request.user, pk, form.cleaned_data["end"])
+            messages.success(request, "Срок возврата продлён.")
         elif operation in ("issue", "receive"):
             target = "desk"
             if operation == "issue":

@@ -6,7 +6,7 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, connections, transaction
-from django.test import Client, TestCase, TransactionTestCase
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -14,7 +14,7 @@ from accounts.models import User
 from catalog.forms import ItemForm
 from catalog.models import Item
 from circulation.models import Loan
-from circulation.services import issue, receive
+from circulation.services import extend, issue, receive
 
 from .models import Booking
 from .services import cancel, reserve
@@ -180,6 +180,26 @@ class RaceTests(TransactionTestCase):
         )
         self.assertEqual(Booking.objects.count(), 1)
 
+    def test_extension_and_new_booking_compete_for_same_period(self):
+        staff, reader = self.users
+        staff.groups.add(Group.objects.get(name="Сотрудники"))
+        now = timezone.now()
+        end = now + timedelta(hours=1)
+        later = end + timedelta(hours=1)
+        current = Booking.objects.create(
+            item=self.item, user=reader, start=now - timedelta(minutes=5), end=end
+        )
+        issue(staff, current.pk)
+
+        def compete(user):
+            if user.pk == staff.pk:
+                extend(user, current.pk, later)
+            else:
+                reserve(user, self.item.pk, end, later)
+
+        self.assert_one_winner(compete)
+        self.assertEqual(Booking.objects.filter(item=self.item, end=later).count(), 1)
+
     def test_simultaneous_issue_and_return(self):
         staff = Group.objects.get(name="Сотрудники")
         for user in self.users:
@@ -195,3 +215,27 @@ class RaceTests(TransactionTestCase):
         self.assertEqual(Loan.objects.count(), 1)
         self.assert_one_winner(lambda user: receive(user, booking.pk))
         self.assertIsNotNone(Loan.objects.get().returned_at)
+
+
+@override_settings(SCHOOL_BOOKING_LIMIT=1)
+class LimitRaceTests(TransactionTestCase):
+    def test_same_user_different_copies(self):
+        call_command("setup_school", demo=True)
+        reader = User.objects.create_user("reader")
+        items = list(Item.objects.values_list("pk", flat=True)[:2])
+        start = timezone.now() + timedelta(minutes=10)
+        barrier = Barrier(2)
+
+        def compete(item):
+            try:
+                barrier.wait(timeout=5)
+                reserve(reader, item, start, start + timedelta(hours=1))
+                return True
+            except ValidationError:
+                return False
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertCountEqual(pool.map(compete, items), [True, False])
+        self.assertEqual(Booking.objects.count(), 1)

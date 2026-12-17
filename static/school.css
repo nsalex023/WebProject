@@ -82,3 +82,41 @@ button.link,button.link:hover {background:none; padding:0}
   nav.wrap {gap:14px; font-size:14px}
 }
 .account {font-size:14px; color:#526662; margin-right:12px; overflow-wrap:anywhere}
+
+.narrow {max-width:620px; margin:auto}
+.entry .helptext,.entry ul {font-size:14px; margin:8px 0}
+.counter,.month-grid small {font-size:12px; line-height:22px; background:#ffd47a; color:#183333; padding:0 7px; border-radius:20px; display:inline-block}
+.metrics,.labels,.calendar-layout {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:16px; margin:24px 0}
+.metrics strong {display:block; font-size:38px; line-height:1.3}
+.ranking {display:grid; grid-template-columns:minmax(0,1.3fr) 1fr 32px; align-items:center; gap:12px; margin:14px 0}
+.ranking meter {width:100%; height:24px}
+.labels {grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.sticker {background:white; border:1px dashed #7b948a; display:flex; align-items:center; padding:12px; gap:10px; overflow-wrap:anywhere; break-inside:avoid}
+.sticker img {flex:none}
+.sticker strong {font-size:20px}
+.card-photo,.detail-photo {object-fit:contain; height:200px; width:100%; border-radius:12px; background:#f7f7f0; margin-bottom:16px}
+.detail-title {display:flex; gap:26px; flex-wrap:wrap; margin:16px 0 30px; overflow-wrap:anywhere}
+.detail-title>div {flex:1 1 340px; min-width:0}
+.detail-photo {width:200px; margin:0}
+.calendar-layout {grid-template-columns:1.5fr 1fr}
+.calendar-layout .summary strong {font-size:20px}
+.calendar-layout .summary a {font-size:26px; padding:6px 12px}
+.month-grid {display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; gap:4px}
+.month-grid>a,.month-grid>span {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; min-height:50px; border-radius:10px}
+.month-grid>a {background:#e5f1ea}
+.month-grid>a[aria-current] {background:#18584e; color:white}
+.muted {color:#738580}
+.operations details button {background:#18584e}
+@media(max-width:800px){
+  .calendar-layout {grid-template-columns:100%}
+  .calendar-layout .panel {padding:12px}
+  .month-grid small {padding:0 4px; line-height:16px}
+  .ranking {font-size:14px}
+}
+@media print {
+  header,.no-print,.pagination,.notice {display:none}
+  body {background:white}
+  .wrap {width:100%}
+  .labels {grid-template-columns:1fr 1fr}
+  .sticker {font-size:12px}
+}

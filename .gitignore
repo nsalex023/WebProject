@@ -1,6 +1,7 @@
 .venv/
 .env*
 !.env.example
+!.env.production.example
 *.sqlite3*
 *.bundle
 *.py[cod]

@@ -53,7 +53,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         connection.ensure_connection()
-        directory = settings.BASE_DIR / "backups"
+        directory = getattr(settings, "BACKUP_DIR", settings.BASE_DIR / "backups")
         directory.mkdir(mode=0o700, exist_ok=True)
         suffix = "dump" if connection.vendor == "postgresql" else "sqlite3"
         path = directory / f"school-{datetime.now():%Y%m%d-%H%M%S-%f}.{suffix}"

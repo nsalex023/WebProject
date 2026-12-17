@@ -38,3 +38,10 @@ class BrowserPolicyMiddleware:
         )
         response["Cache-Control"] = "private, no-store"
         return response
+
+
+def proxy_ip(request):
+    # Nginx заменяет заголовок фактическим адресом клиента.
+    if request.META.get("REMOTE_ADDR") == "127.0.0.1":
+        return request.META.get("HTTP_X_REAL_IP", "127.0.0.1")
+    return request.META.get("REMOTE_ADDR")

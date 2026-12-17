@@ -1,0 +1,16 @@
+[Unit]
+Description=School database backup and session cleanup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=webproject
+Group=webproject
+WorkingDirectory=/srv/webproject/app
+ExecStart=/bin/bash /srv/webproject/app/deploy/backup.sh
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/webproject
+UMask=0077

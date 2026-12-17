@@ -1,0 +1,21 @@
+[Unit]
+Description=School Django application
+After=network.target postgresql.service
+
+[Service]
+User=webproject
+Group=webproject
+WorkingDirectory=/srv/webproject/app
+Environment=DJANGO_SETTINGS_MODULE=config.production
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/webproject/.venv/bin/gunicorn --no-control-socket --forwarder-headers "" --workers 3 --bind 127.0.0.1:8010 config.wsgi:application
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
